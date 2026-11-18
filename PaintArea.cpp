@@ -34,8 +34,15 @@ void PaintArea::mousePressEvent(QMouseEvent* event) {
     }
 
     setFocus();
-
     QPoint point = event->pos();
+    bool ctrl = event->modifiers() & Qt::ControlModifier;
+
+    if(!ctrl){
+        for(int i = storage.size()-1;i>=0;i--){
+            CShape* shape = storage.get(i);
+            shape->setSelected(false);
+        }
+    }
 
     for (int i = storage.size() - 1; i >= 0; i--) {
         CShape* shape = storage.get(i);
@@ -45,6 +52,8 @@ void PaintArea::mousePressEvent(QMouseEvent* event) {
             return;
         }
     }
+
+
 
     // Режим выделения
     if (currentTool == 3) {
