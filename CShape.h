@@ -19,7 +19,6 @@ class CCircle: public CShape{
 private:
     QPoint center;
     int radius = 30;
-    bool selected = false;
 
 public:
     CCircle(int x, int y);

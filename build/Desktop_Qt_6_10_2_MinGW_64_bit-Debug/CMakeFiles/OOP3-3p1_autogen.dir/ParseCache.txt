@@ -419,10 +419,8 @@ C:/Users/Home PC/Documents/OOP3-3p1/mainwindow.h
 C:/Users/Home PC/Documents/OOP3-3p1/main.cpp
 C:/Users/Home PC/Documents/OOP3-3p1/mainwindow.cpp
  uic:./ui_mainwindow.h
-C:/Users/Home PC/Documents/OOP3-3p1/Storage.cpp
 C:/Users/Home PC/Documents/OOP3-3p1/CShape.h
-C:/Users/Home PC/Documents/OOP3-3p1/Storage.h
-C:/Users/Home PC/Documents/OOP3-3p1/CShape.cpp
+C:/Users/Home PC/Documents/OOP3-3p1/Storage.cpp
 C:/Users/Home PC/Documents/OOP3-3p1/PaintArea.h
  mmc:Q_OBJECT
  mdp:C:/Qt/6.10.2/mingw_64/include/QtCore/QList
@@ -836,4 +834,6 @@ C:/Users/Home PC/Documents/OOP3-3p1/PaintArea.h
  mdp:C:/Users/Home PC/Documents/OOP3-3p1/PaintArea.h
  mdp:C:/Users/Home PC/Documents/OOP3-3p1/Storage.h
  mdp:C:/Users/Home PC/Documents/OOP3-3p1/build/Desktop_Qt_6_10_2_MinGW_64_bit-Debug/OOP3-3p1_autogen/moc_predefs.h
+C:/Users/Home PC/Documents/OOP3-3p1/Storage.h
+C:/Users/Home PC/Documents/OOP3-3p1/CShape.cpp
 C:/Users/Home PC/Documents/OOP3-3p1/PaintArea.cpp

@@ -37,6 +37,15 @@ void PaintArea::mousePressEvent(QMouseEvent* event) {
 
     QPoint point = event->pos();
 
+    for (int i = storage.size() - 1; i >= 0; i--) {
+        CShape* shape = storage.get(i);
+        if (shape->contains(point)) {
+            shape->setSelected(true);
+            update();
+            return;
+        }
+    }
+
     // Режим выделения
     if (currentTool == 3) {
         bool ctrl = event->modifiers() & Qt::ControlModifier;

@@ -17,9 +17,7 @@
 #include <QtWidgets/QMenu>
 #include <QtWidgets/QMenuBar>
 #include <QtWidgets/QPushButton>
-#include <QtWidgets/QSpacerItem>
 #include <QtWidgets/QStatusBar>
-#include <QtWidgets/QVBoxLayout>
 #include <QtWidgets/QWidget>
 
 QT_BEGIN_NAMESPACE
@@ -28,15 +26,12 @@ class Ui_MainWindow
 {
 public:
     QWidget *centralwidget;
-    QWidget *widget;
     QGridLayout *gridLayout;
-    QVBoxLayout *verticalLayout;
-    QPushButton *btnCircle;
-    QPushButton *btnSquare;
-    QPushButton *btnLine;
-    QPushButton *btnSelect;
-    QSpacerItem *verticalSpacer;
     QWidget *drawingContainer;
+    QPushButton *btnLine;
+    QPushButton *btnSquare;
+    QPushButton *btnCircle;
+    QPushButton *btnSelect;
     QMenuBar *menubar;
     QMenu *menuBETTERPAINT;
     QStatusBar *statusbar;
@@ -53,46 +48,33 @@ public:
         MainWindow->setSizePolicy(sizePolicy);
         centralwidget = new QWidget(MainWindow);
         centralwidget->setObjectName("centralwidget");
-        widget = new QWidget(centralwidget);
-        widget->setObjectName("widget");
-        widget->setGeometry(QRect(10, -1, 471, 361));
-        gridLayout = new QGridLayout(widget);
+        gridLayout = new QGridLayout(centralwidget);
         gridLayout->setObjectName("gridLayout");
-        gridLayout->setContentsMargins(0, 0, 0, 0);
-        verticalLayout = new QVBoxLayout();
-        verticalLayout->setObjectName("verticalLayout");
-        btnCircle = new QPushButton(widget);
-        btnCircle->setObjectName("btnCircle");
-
-        verticalLayout->addWidget(btnCircle);
-
-        btnSquare = new QPushButton(widget);
-        btnSquare->setObjectName("btnSquare");
-
-        verticalLayout->addWidget(btnSquare);
-
-        btnLine = new QPushButton(widget);
-        btnLine->setObjectName("btnLine");
-
-        verticalLayout->addWidget(btnLine);
-
-        btnSelect = new QPushButton(widget);
-        btnSelect->setObjectName("btnSelect");
-
-        verticalLayout->addWidget(btnSelect);
-
-        verticalSpacer = new QSpacerItem(20, 40, QSizePolicy::Policy::Minimum, QSizePolicy::Policy::Fixed);
-
-        verticalLayout->addItem(verticalSpacer);
-
-
-        gridLayout->addLayout(verticalLayout, 0, 0, 1, 1);
-
-        drawingContainer = new QWidget(widget);
+        drawingContainer = new QWidget(centralwidget);
         drawingContainer->setObjectName("drawingContainer");
         drawingContainer->setStyleSheet(QString::fromUtf8("background-color: rgb(255, 255, 255);"));
 
-        gridLayout->addWidget(drawingContainer, 0, 1, 1, 1);
+        gridLayout->addWidget(drawingContainer, 0, 0, 1, 4);
+
+        btnLine = new QPushButton(centralwidget);
+        btnLine->setObjectName("btnLine");
+
+        gridLayout->addWidget(btnLine, 1, 0, 1, 1);
+
+        btnSquare = new QPushButton(centralwidget);
+        btnSquare->setObjectName("btnSquare");
+
+        gridLayout->addWidget(btnSquare, 1, 1, 1, 1);
+
+        btnCircle = new QPushButton(centralwidget);
+        btnCircle->setObjectName("btnCircle");
+
+        gridLayout->addWidget(btnCircle, 1, 2, 1, 1);
+
+        btnSelect = new QPushButton(centralwidget);
+        btnSelect->setObjectName("btnSelect");
+
+        gridLayout->addWidget(btnSelect, 1, 3, 1, 1);
 
         MainWindow->setCentralWidget(centralwidget);
         menubar = new QMenuBar(MainWindow);
@@ -115,9 +97,9 @@ public:
     void retranslateUi(QMainWindow *MainWindow)
     {
         MainWindow->setWindowTitle(QCoreApplication::translate("MainWindow", "MainWindow", nullptr));
-        btnCircle->setText(QCoreApplication::translate("MainWindow", "Circle", nullptr));
-        btnSquare->setText(QCoreApplication::translate("MainWindow", "Square", nullptr));
         btnLine->setText(QCoreApplication::translate("MainWindow", "Line", nullptr));
+        btnSquare->setText(QCoreApplication::translate("MainWindow", "Square", nullptr));
+        btnCircle->setText(QCoreApplication::translate("MainWindow", "Circle", nullptr));
         btnSelect->setText(QCoreApplication::translate("MainWindow", "Select", nullptr));
         menuBETTERPAINT->setTitle(QCoreApplication::translate("MainWindow", "BETTERPAINT", nullptr));
     } // retranslateUi
