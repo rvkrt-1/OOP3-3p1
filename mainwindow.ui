@@ -23,6 +23,12 @@
    <layout class="QGridLayout" name="gridLayout">
     <item row="0" column="0" colspan="4">
      <widget class="QWidget" name="drawingContainer" native="true">
+      <property name="sizePolicy">
+       <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
+        <horstretch>0</horstretch>
+        <verstretch>0</verstretch>
+       </sizepolicy>
+      </property>
       <property name="styleSheet">
        <string notr="true">background-color: rgb(255, 255, 255);</string>
       </property>
@@ -52,7 +58,7 @@
     <item row="1" column="3">
      <widget class="QPushButton" name="btnSelect">
       <property name="text">
-       <string>Select</string>
+       <string>Color</string>
       </property>
      </widget>
     </item>

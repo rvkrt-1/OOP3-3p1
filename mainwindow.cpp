@@ -2,8 +2,10 @@
 #include "./ui_mainwindow.h"
 #include <QVBoxLayout>
 #include <QPushButton>
+#include <QColorDialog>
 
-MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWindow)
+MainWindow::MainWindow(QWidget *parent)
+    : QMainWindow(parent), ui(new Ui::MainWindow)
 {
     ui->setupUi(this);
 
@@ -24,8 +26,13 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     connect(ui->btnLine, &QPushButton::clicked, this, [this]() {
         paintArea->setTool(2);
     });
+
     connect(ui->btnSelect, &QPushButton::clicked, this, [this]() {
-        paintArea->setTool(3);
+        QColor color = QColorDialog::getColor(Qt::black, this, "Выбор цвета");
+
+        if (color.isValid()) {
+            paintArea->setSelectedColor(color);
+        }
     });
 }
 
