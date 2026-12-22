@@ -27,13 +27,11 @@ public:
     void removeSelected();
 
     // Перемещение
-    void moveSelected(QPoint point);
+    void moveSelected(QPoint point, const QRect& canvas);
     bool canMoveSelected(QPoint delta, const QRect& canvas) const;
 
 
-    bool canScaleSelected(int value, const QRect& canvas) const;
-    void scaleSelected(int value);
-
+    void scaleSelected(int value, const QRect& canvas);
     // Изменение цвета
     void setSelectedColor(const QColor& color);
 

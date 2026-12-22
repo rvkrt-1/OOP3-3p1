@@ -16,7 +16,6 @@ CShape* Storage::get(int index) {
     if (index >= 0 && index < static_cast<int>(shapes.size())) {
         return shapes[index];
     }
-
     return nullptr;
 }
 
@@ -36,46 +35,71 @@ void Storage::removeSelected() {
     }
 }
 
-void Storage::moveSelected(QPoint point) {
+void Storage::moveSelected(QPoint delta, const QRect& canvas) {
     for (CShape* shape : shapes) {
-        if (shape->isSelected()) {
-            shape->move(point);
+        if (!shape->isSelected()) continue;
+
+        QRect currentRect = shape->getBoundingRect();
+        QRect newRect = currentRect.translated(delta);
+
+        // Если фигура полностью влезает в новые координаты — двигаем целиком
+        if (canvas.contains(newRect)) {
+            shape->move(delta);
         }
-    }
-}
+        else {
+            // Иначе вычисляем, на сколько пикселей можно сдвинуть по каждой оси
+            int dx = delta.x();
+            int dy = delta.y();
 
-bool Storage::canMoveSelected(QPoint delta, const QRect& canvas) const {
-    for (CShape* shape : shapes) {
-        if (shape->isSelected()) {
-            QRect newRect = shape->getBoundingRect().translated(delta);
+            // Корректировка по X
+            if (newRect.left() < canvas.left()) {
+                dx = canvas.left() - currentRect.left();
+            }
+            else if (newRect.right() > canvas.right()) {
+                dx = canvas.right() - currentRect.right();
+            }
 
-            if (!canvas.contains(newRect)) {
-                return false;
+            // Корректировка по Y
+            if (newRect.top() < canvas.top()) {
+                dy = canvas.top() - currentRect.top();
+            }
+            else if (newRect.bottom() > canvas.bottom()) {
+                dy = canvas.bottom() - currentRect.bottom();
+            }
+
+            // Если после корректировки сдвиг не нулевой — двигаем
+            if (dx != 0 || dy != 0) {
+                shape->move(QPoint(dx, dy));
             }
         }
     }
-
-    return true;
 }
 
-void Storage::scaleSelected(int value) {
+void Storage::scaleSelected(int value, const QRect& canvas) {
     for (CShape* shape : shapes) {
-        if (shape->isSelected()) {
+        if (!shape->isSelected()) continue;
+
+        // Проверяем, поместится ли ИМЕННО ЭТА фигура после изменения размера
+        QRect newRect = shape->getScaledBoundingRect(value);
+
+        if (canvas.contains(newRect)) {
             shape->scale(value);
         }
-    }
-}
+        else {
+            // Если не помещается, пробуем уменьшить шаг, чтобы дотянуть до края
+            int step = value > 0 ? 1 : -1;
+            int currentStep = value;
 
-bool Storage::canScaleSelected(int value, const QRect& canvas) const {
-    for (CShape* shape : shapes) {
-        if (shape->isSelected()) {
-            QRect r = shape->getScaledBoundingRect(value);
-
-            if (!canvas.contains(r))
-                return false;
+            while (currentStep != 0) {
+                QRect testRect = shape->getScaledBoundingRect(currentStep);
+                if (canvas.contains(testRect)) {
+                    shape->scale(currentStep);
+                    break;
+                }
+                currentStep -= step;
+            }
         }
     }
-    return true;
 }
 
 void Storage::setSelectedColor(const QColor& color) {
@@ -92,6 +116,5 @@ CShape* Storage::getShapeAt(QPoint point) {
             return shapes[i];
         }
     }
-
     return nullptr;
 }

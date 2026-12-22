@@ -1,4 +1,3 @@
-
 #include "CShape.h"
 #include <cmath>
 #include <algorithm>
