@@ -10,23 +10,23 @@
 #include <QColorDialog>
 #include <QColor>
 #include <QString>
-
 #include "Storage.h"
 
 class PaintArea : public QWidget {
     Q_OBJECT
-
 private:
     Storage storage;
-    int currentTool = 0;
+    int currentTool = 0; // 0 круг, 1 квадрат, 2 линия, 3 стрелка
+    QColor currentColor = Qt::black;
 
-    QPoint lineStart;
-    QPoint lineEnd;
+    QPoint lineStart, lineEnd;
     bool drawingLine = false;
 
     bool isDragging = false;
     QPoint lastMousePos;
-    bool multipleSelections(QPoint point);
+
+    // для создания стрелки: первый клик по A, второй по B
+    CShape* arrowFrom = nullptr;
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -38,14 +38,13 @@ protected:
 
 public:
     explicit PaintArea(QWidget* parent = nullptr);
-
     void setTool(int tool);
     void setSelectedColor(const QColor& color);
-
     void groupSelected();
     void unGroupSelected();
     void saveToFile(const QString& path);
     void loadFromFile(const QString& path);
+    Storage& getStorage() { return storage; }
 };
 
 #endif // PAINTAREA_H

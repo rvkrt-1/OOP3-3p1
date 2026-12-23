@@ -21,7 +21,7 @@
   </property>
   <widget class="QWidget" name="centralwidget">
    <layout class="QGridLayout" name="gridLayout">
-    <item row="0" column="0" colspan="2">
+    <item row="0" column="2" colspan="2">
      <widget class="QWidget" name="drawingContainer" native="true">
       <property name="sizePolicy">
        <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
@@ -32,6 +32,21 @@
       <property name="styleSheet">
        <string notr="true">background-color: rgb(255, 255, 255);</string>
       </property>
+     </widget>
+    </item>
+    <item row="0" column="1">
+     <widget class="QTreeWidget" name="treeWidget">
+      <property name="maximumSize">
+       <size>
+        <width>100</width>
+        <height>16777215</height>
+       </size>
+      </property>
+      <column>
+       <property name="text">
+        <string notr="true">1</string>
+       </property>
+      </column>
      </widget>
     </item>
    </layout>
@@ -53,6 +68,7 @@
     <addaction name="actionCquare"/>
     <addaction name="actionLine"/>
     <addaction name="actionChoose_color"/>
+    <addaction name="actionArrow"/>
    </widget>
    <widget class="QMenu" name="menuGroups">
     <property name="title">
@@ -111,6 +127,16 @@
   <action name="actionLoad_save">
    <property name="text">
     <string>Load save</string>
+   </property>
+  </action>
+  <action name="actionArrow">
+   <property name="text">
+    <string>Arrow</string>
+   </property>
+  </action>
+  <action name="actionChoose_color_2">
+   <property name="text">
+    <string>Choose color</string>
    </property>
   </action>
  </widget>

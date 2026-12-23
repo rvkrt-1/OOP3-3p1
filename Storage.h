@@ -6,38 +6,82 @@
 #include <vector>
 #include <QFile>
 #include <QTextStream>
+#include <set>
+
+class IStorageObserver {
+public:
+    virtual void onStorageChanged() = 0;
+    virtual void onSelectionChanged() = 0;
+    virtual ~IStorageObserver() = default;
+};
 
 class Storage {
 private:
     std::vector<CShape*> shapes;
+    std::vector<IStorageObserver*> observers;
+
+    CShape* findById(int id, CShape* root) {
+        if (!root) return nullptr;
+        if (root->getId() == id) return root;
+        if (auto* g = dynamic_cast<CGroup*>(root)) {
+            for (int i = 0; i < g->size(); ++i) {
+                if (CShape* f = findById(id, g->get(i))) return f;
+            }
+        }
+        return nullptr;
+    }
+
+    CShape* findById(int id) {
+        for (CShape* s : shapes) {
+            if (CShape* f = findById(id, s)) return f;
+        }
+        return nullptr;
+    }
+
+    void moveWithDeps(CShape* shape, QPoint delta, const QRect& canvas,
+                      std::set<CShape*>& visited) {
+        if (!shape || visited.count(shape)) return;
+        visited.insert(shape);
+        QRect r = shape->getBoundingRect();
+        QRect nr = r.translated(delta);
+        if (canvas.contains(nr)) shape->move(delta);
+        for (CShape* s : shapes) {
+            auto* a = dynamic_cast<CArrow*>(s);
+            if (a && a->getFrom() == shape && a->getTo()) {
+                moveWithDeps(a->getTo(), delta, canvas, visited);
+            }
+        }
+    }
 
 public:
     Storage() = default;
-
-    ~Storage() {
-        for (CShape* shape : shapes) {
-            delete shape;
-        }
-    }
-
+    ~Storage() { for (CShape* s : shapes) delete s; }
     Storage(const Storage&) = delete;
     Storage& operator=(const Storage&) = delete;
 
+    void addObserver(IStorageObserver* o) { if (o) observers.push_back(o); }
+    void notifyChanged() { for (auto* o : observers) o->onStorageChanged(); }
+    void notifySelection() { for (auto* o : observers) o->onSelectionChanged(); }
+
     void add(CShape* shape) {
-        if (shape != nullptr) {
-            shapes.push_back(shape);
-        }
+        if (shape) { shapes.push_back(shape); notifyChanged(); }
     }
 
     bool contains(QPoint point) {
-        for (CShape* shape : shapes) {
-            if (shape->contains(point)) return true;
-        }
+        for (CShape* s : shapes) if (s && s->contains(point)) return true;
         return false;
+    }
+
+    CShape* getShapeAt(QPoint point) {
+        for (int i = static_cast<int>(shapes.size()) - 1; i >= 0; --i) {
+            if (shapes[i] && shapes[i]->contains(point)) return shapes[i];
+        }
+        return nullptr;
     }
 
     void setSelected_byPoint(QPoint point, bool ctrl) {
         for (CShape* shape : shapes) {
+            if (!shape) continue;
             if (auto* sub = dynamic_cast<CGroup*>(shape))
                 sub->setSelected_byPoint(point, ctrl);
             else if (shape->contains(point) && ctrl)
@@ -47,178 +91,145 @@ public:
             else if (!ctrl && !(shape->contains(point)))
                 shape->setSelected(false);
         }
+        notifySelection();
     }
 
     void clearSelection() {
         for (CShape* shape : shapes) {
             if (!shape) continue;
-            if (auto* sub = dynamic_cast<CGroup*>(shape))
-                sub->setSelected(false);
-            else
-                shape->setSelected(false);
+            if (auto* sub = dynamic_cast<CGroup*>(shape)) sub->setSelected(false);
+            else shape->setSelected(false);
         }
+        notifySelection();
     }
 
     CShape* get(int index) {
-        if (index >= 0 && index < static_cast<int>(shapes.size())) {
-            return shapes[index];
-        }
+        if (index >= 0 && index < static_cast<int>(shapes.size())) return shapes[index];
         return nullptr;
     }
-
-    int size() const {
-        return static_cast<int>(shapes.size());
-    }
+    int size() const { return static_cast<int>(shapes.size()); }
 
     void removeSelected() {
-        for (int i = 0; i < static_cast<int>(shapes.size()); ) {
+        for (int i = 0; i < static_cast<int>(shapes.size());) {
             if (shapes[i]->isSelected()) {
-                delete shapes[i];
+                CShape* dead = shapes[i];
+                delete dead;
                 shapes.erase(shapes.begin() + i);
-            } else {
-                i++;
-            }
+                // чистка стрелок с битыми концами
+                for (int j = 0; j < static_cast<int>(shapes.size());) {
+                    auto* a = dynamic_cast<CArrow*>(shapes[j]);
+                    if (a && (a->getFrom() == dead || a->getTo() == dead)) {
+                        delete a;
+                        shapes.erase(shapes.begin() + j);
+                    } else ++j;
+                }
+            } else i++;
         }
+        notifyChanged();
     }
 
     void moveSelected(QPoint delta, const QRect& canvas) {
+        std::set<CShape*> visited;
         for (CShape* shape : shapes) {
-            if (!shape->isSelected()) continue;
-
-            QRect currentRect = shape->getBoundingRect();
-            QRect newRect = currentRect.translated(delta);
-
-            if (canvas.contains(newRect)) {
-                shape->move(delta);
-            } else {
-                int dx = delta.x();
-                int dy = delta.y();
-
-                if (newRect.left() < canvas.left())
-                    dx = canvas.left() - currentRect.left();
-                else if (newRect.right() > canvas.right())
-                    dx = canvas.right() - currentRect.right();
-
-                if (newRect.top() < canvas.top())
-                    dy = canvas.top() - currentRect.top();
-                else if (newRect.bottom() > canvas.bottom())
-                    dy = canvas.bottom() - currentRect.bottom();
-
-                if (dx != 0 || dy != 0)
-                    shape->move(QPoint(dx, dy));
-            }
+            if (!shape || !shape->isSelected()) continue;
+            moveWithDeps(shape, delta, canvas, visited);
         }
+        notifySelection();
     }
 
     void scaleSelected(int value, const QRect& canvas) {
         for (CShape* shape : shapes) {
             if (!shape->isSelected()) continue;
-
             QRect newRect = shape->getScaledBoundingRect(value);
-
-            if (canvas.contains(newRect)) {
-                shape->scale(value);
-            } else {
+            if (canvas.contains(newRect)) shape->scale(value);
+            else {
                 int step = value > 0 ? 1 : -1;
-                int currentStep = value;
-
-                while (currentStep != 0) {
-                    QRect testRect = shape->getScaledBoundingRect(currentStep);
-                    if (canvas.contains(testRect)) {
-                        shape->scale(currentStep);
-                        break;
-                    }
-                    currentStep -= step;
+                int cs = value;
+                while (cs != 0) {
+                    QRect tr = shape->getScaledBoundingRect(cs);
+                    if (canvas.contains(tr)) { shape->scale(cs); break; }
+                    cs -= step;
                 }
             }
         }
+        notifySelection();
     }
 
     void setSelectedColor(const QColor& color) {
-        for (CShape* shape : shapes) {
-            if (shape->isSelected()) shape->setColor(color);
-        }
-    }
-
-    CShape* getShapeAt(QPoint point) {
-        for (int i = static_cast<int>(shapes.size()) - 1; i >= 0; --i) {
-            if (shapes[i]->contains(point)) return shapes[i];
-        }
-        return nullptr;
+        for (CShape* shape : shapes) if (shape && shape->isSelected()) shape->setColor(color);
+        notifyChanged();
     }
 
     void groupSelected() {
         CGroup* newGroup = new CGroup();
-        for (int i = 0; i < static_cast<int>(shapes.size()); ) {
-            if (shapes[i]->isSelected()) {
+        for (int i = 0; i < static_cast<int>(shapes.size());) {
+            if (shapes[i]->isSelected() && !dynamic_cast<CArrow*>(shapes[i])) {
                 newGroup->add(shapes[i]);
                 shapes.erase(shapes.begin() + i);
-            } else {
-                i++;
-            }
+            } else i++;
         }
-        if (newGroup->isEmpty()) {
-            delete newGroup;
-        } else {
-            newGroup->setSelected(true);
-            shapes.push_back(newGroup);
-        }
+        if (newGroup->isEmpty()) delete newGroup;
+        else { newGroup->setSelected(true); shapes.push_back(newGroup); }
+        notifyChanged();
     }
 
     void unGroupSelected() {
-        for (int i = 0; i < static_cast<int>(shapes.size()); ) {
+        for (int i = 0; i < static_cast<int>(shapes.size());) {
             if (!shapes[i] || !shapes[i]->isSelected()) { ++i; continue; }
-
             if (auto* sub = dynamic_cast<CGroup*>(shapes[i])) {
                 std::vector<CShape*> children = sub->giveElements();
-
                 for (CShape* child : children) {
                     if (!child) continue;
                     child->setSelected(false);
                     shapes.push_back(child);
                 }
-
                 delete sub;
                 shapes.erase(shapes.begin() + i);
-            } else {
-                ++i;
-            }
+            } else ++i;
         }
+        notifyChanged();
     }
 
     void saveToFile(const QString& path) {
         QFile file(path);
         if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) return;
-
         QTextStream out(&file);
         out << static_cast<int>(shapes.size()) << "\n";
-        for (CShape* shape : shapes) {
-            if (shape) shape->save(out);
-        }
+        for (CShape* shape : shapes) if (shape) shape->save(out);
         file.close();
     }
 
     void loadFromFile(const QString& path) {
         QFile file(path);
         if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) return;
-
         QTextStream in(&file);
 
         for (CShape* s : shapes) delete s;
         shapes.clear();
 
-        int count;
-        in >> count;
+        int count; in >> count;
+        std::vector<CArrow*> arrows;
+
         for (int i = 0; i < count; ++i) {
-            QString type;
-            in >> type;
-            CShape* shape = ShapeFactory::create(type);
-            if (shape) {
-                shape->load(in);
-                shapes.push_back(shape);
+            QString type; in >> type;
+            if (type == "arrow") {
+                auto* a = new CArrow();
+                a->load(in);
+                arrows.push_back(a);
+            } else {
+                CShape* shape = ShapeFactory::create(type);
+                if (shape) { shape->load(in); shapes.push_back(shape); }
             }
         }
+
+        for (CArrow* a : arrows) {
+            CShape* f = findById(a->getFromId());
+            CShape* t = findById(a->getToId());
+            a->setEndpoints(f, t);
+            shapes.push_back(a);
+        }
         file.close();
+        notifyChanged();
     }
 };
 
