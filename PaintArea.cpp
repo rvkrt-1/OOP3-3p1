@@ -75,63 +75,26 @@ void PaintArea::mousePressEvent(QMouseEvent* event) {
 
     std::vector<CShape*> clickedShapes;
 
-    for (int i = 0; i < storage.size(); i++) {
-        CShape* shape = storage.get(i);
-        if (shape->contains(point)) {
-            clickedShapes.push_back(shape);
-        }
-    }
-
-    if (clickedShapes.empty()) {
-        isDragging = false;
-
-        if (!ctrl) {
-            for (int i = 0; i < storage.size(); i++) {
-                storage.get(i)->setSelected(false);
-            }
-
-            if (currentTool == 0) {
-                storage.add(new CCircle(point.x(), point.y()));
-            }
-            else if (currentTool == 1) {
-                storage.add(new CSquare(point.x(), point.y()));
-            }
-            else if (currentTool == 2) {
-                lineStart = point;
-                lineEnd = point;
-                drawingLine = true;
-            }
-        }
-
+    if(storage.contains(point)){
+        storage.setSelected_byPoint(point, ctrl);
         update();
         return;
     }
-
-    if (ctrl) {
-        for (CShape* shape : clickedShapes) {
-            shape->setSelected(!shape->isSelected());
-        }
-        isDragging = false;
+    else{
+        storage.clearSelection();
         update();
-        return;
     }
 
-    bool alreadySelected = false;
-    for (CShape* shape : clickedShapes) {
-        if (shape->isSelected()) {
-            alreadySelected = true;
-            break;
-        }
+    if (currentTool == 0) {
+        storage.add(new CCircle(point.x(), point.y()));
     }
-
-    if (!alreadySelected) {
-        for (int i = 0; i < storage.size(); i++) {
-            storage.get(i)->setSelected(false);
-        }
+    else if (currentTool == 1) {
+        storage.add(new CSquare(point.x(), point.y()));
     }
-
-    for (CShape* shape : clickedShapes) {
-        shape->setSelected(true);
+    else if (currentTool == 2) {
+        lineStart = point;
+        lineEnd = point;
+        drawingLine = true;
     }
 
     isDragging = true;
@@ -195,6 +158,10 @@ void PaintArea::keyPressEvent(QKeyEvent* event) {
         break;
     case Qt::Key_Delete:
         storage.removeSelected();
+        update();
+        return;
+    case Qt::Key_G:
+        storage.groupSelected();
         update();
         return;
     case Qt::Key_Plus:
