@@ -184,3 +184,22 @@ void PaintArea::keyPressEvent(QKeyEvent* event) {
     storage.moveSelected(delta, rect());
     update();
 }
+
+void PaintArea::groupSelected() {
+    storage.groupSelected();
+    update();
+}
+
+void PaintArea::unGroupSelected() {
+    storage.unGroupSelected();
+    update();
+}
+
+void PaintArea::saveToFile(const QString& path) {
+    storage.saveToFile(path);
+}
+
+void PaintArea::loadFromFile(const QString& path) {
+    storage.loadFromFile(path);
+    update();
+}

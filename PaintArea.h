@@ -1,4 +1,3 @@
-
 #pragma once
 #ifndef PAINTAREA_H
 #define PAINTAREA_H
@@ -10,6 +9,7 @@
 #include <QResizeEvent>
 #include <QColorDialog>
 #include <QColor>
+#include <QString>
 
 #include "Storage.h"
 
@@ -20,18 +20,13 @@ private:
     Storage storage;
     int currentTool = 0;
 
-    // Рисование линии
     QPoint lineStart;
     QPoint lineEnd;
     bool drawingLine = false;
 
-    // Перемещение и изменение размера
     bool isDragging = false;
     QPoint lastMousePos;
-
-    // Поиск всех фигур под курсором
     bool multipleSelections(QPoint point);
-
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -42,13 +37,15 @@ protected:
     void resizeEvent(QResizeEvent* event) override;
 
 public:
-    // Изменение цвета выделенных фигур
-    void setSelectedColor(const QColor& color);
-
     explicit PaintArea(QWidget* parent = nullptr);
 
     void setTool(int tool);
+    void setSelectedColor(const QColor& color);
 
+    void groupSelected();
+    void unGroupSelected();
+    void saveToFile(const QString& path);
+    void loadFromFile(const QString& path);
 };
 
 #endif // PAINTAREA_H

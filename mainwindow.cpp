@@ -3,6 +3,7 @@
 #include <QVBoxLayout>
 #include <QPushButton>
 #include <QColorDialog>
+#include <QFileDialog>
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent), ui(new Ui::MainWindow)
@@ -15,23 +16,47 @@ MainWindow::MainWindow(QWidget *parent)
     layout->setContentsMargins(0, 0, 0, 0);
     layout->addWidget(paintArea);
 
-    connect(ui->btnCircle, &QPushButton::clicked, this, [this]() {
+    // --- Меню Shapes ---
+    connect(ui->actionCircle, &QAction::triggered, this, [this]() {
         paintArea->setTool(0);
     });
 
-    connect(ui->btnSquare, &QPushButton::clicked, this, [this]() {
+    connect(ui->actionCquare, &QAction::triggered, this, [this]() {
         paintArea->setTool(1);
     });
 
-    connect(ui->btnLine, &QPushButton::clicked, this, [this]() {
+    connect(ui->actionLine, &QAction::triggered, this, [this]() {
         paintArea->setTool(2);
     });
 
-    connect(ui->btnSelect, &QPushButton::clicked, this, [this]() {
+    connect(ui->actionChoose_color, &QAction::triggered, this, [this]() {
         QColor color = QColorDialog::getColor(Qt::black, this, "Выбор цвета");
-
         if (color.isValid()) {
             paintArea->setSelectedColor(color);
+        }
+    });
+
+    // --- Меню Groups ---
+    connect(ui->actionGroup_selected, &QAction::triggered, this, [this]() {
+        paintArea->groupSelected();
+    });
+
+    connect(ui->actionUngroup_selected, &QAction::triggered, this, [this]() {
+        paintArea->unGroupSelected();
+    });
+
+    // --- Меню Save ---
+    connect(ui->actionSave, &QAction::triggered, this, [this]() {
+        QString path = QFileDialog::getSaveFileName(this, "Сохранить", "shapes.txt", "Text (*.txt)");
+        if (!path.isEmpty()) {
+            paintArea->saveToFile(path);
+        }
+    });
+
+    connect(ui->actionLoad_save, &QAction::triggered, this, [this]() {
+        QString path = QFileDialog::getOpenFileName(this, "Загрузить", "shapes.txt", "Text (*.txt)");
+        if (!path.isEmpty()) {
+            paintArea->loadFromFile(path);
         }
     });
 }

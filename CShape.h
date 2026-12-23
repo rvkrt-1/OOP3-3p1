@@ -9,9 +9,13 @@
 #include <QRect>
 #include <QColor>
 #include <QLineF>
+#include <QTextStream>
+#include <QString>
 #include <vector>
 #include <algorithm>
 #include <cmath>
+#include <functional>
+#include <map>
 
 class CShape {
 private:
@@ -35,7 +39,34 @@ public:
     bool isInside(const QRect& area) const {
         return area.contains(getBoundingRect());
     }
+
+    virtual QString getType() const = 0;
+    virtual void save(QTextStream& out) const = 0;
+    virtual void load(QTextStream& in) = 0;
+
     virtual ~CShape() = default;
+};
+
+// ==================== FACTORY ============================================================
+
+class ShapeFactory {
+public:
+    using Creator = std::function<CShape*()>;
+
+    static std::map<QString, Creator>& registry() {
+        static std::map<QString, Creator> map;
+        return map;
+    }
+
+    static void registerType(const QString& type, Creator creator) {
+        registry()[type] = creator;
+    }
+
+    static CShape* create(const QString& type) {
+        auto it = registry().find(type);
+        if (it != registry().end()) return it->second();
+        return nullptr;
+    }
 };
 
 // ==================== CIRCLE ============================================================
@@ -95,6 +126,24 @@ public:
             newRadius * 2,
             newRadius * 2
             );
+    }
+
+    QString getType() const override { return "circle"; }
+
+    void save(QTextStream& out) const override {
+        out << "circle "
+            << center.x() << " " << center.y() << " "
+            << radius << " "
+            << getColor().name() << "\n";
+    }
+
+    void load(QTextStream& in) override {
+        int x, y, r;
+        QString colorName;
+        in >> x >> y >> r >> colorName;
+        center = QPoint(x, y);
+        radius = r;
+        setColor(QColor(colorName));
     }
 };
 
@@ -160,6 +209,24 @@ public:
             newSize,
             newSize
             );
+    }
+
+    QString getType() const override { return "square"; }
+
+    void save(QTextStream& out) const override {
+        out << "square "
+            << center.x() << " " << center.y() << " "
+            << size << " "
+            << getColor().name() << "\n";
+    }
+
+    void load(QTextStream& in) override {
+        int x, y, s;
+        QString colorName;
+        in >> x >> y >> s >> colorName;
+        center = QPoint(x, y);
+        size = s;
+        setColor(QColor(colorName));
     }
 };
 
@@ -245,6 +312,24 @@ public:
 
         return QRect(newStart, newEnd).normalized();
     }
+
+    QString getType() const override { return "line"; }
+
+    void save(QTextStream& out) const override {
+        out << "line "
+            << start.x() << " " << start.y() << " "
+            << end.x() << " " << end.y() << " "
+            << getColor().name() << "\n";
+    }
+
+    void load(QTextStream& in) override {
+        int x1, y1, x2, y2;
+        QString colorName;
+        in >> x1 >> y1 >> x2 >> y2 >> colorName;
+        start = QPoint(x1, y1);
+        end   = QPoint(x2, y2);
+        setColor(QColor(colorName));
+    }
 };
 
 // ==================== GROUP ============================================================
@@ -265,7 +350,7 @@ public:
     CGroup(const CGroup&) = delete;
     CGroup& operator=(const CGroup&) = delete;
 
-    bool isEmpty(){
+    bool isEmpty() {
         return group.empty();
     }
 
@@ -278,28 +363,26 @@ public:
             if (!shape) continue;
             shape->draw(painter);
         }
-        // if (isSelected() && !group.empty()) {
         painter.setPen(QPen(Qt::blue, 1, Qt::DashLine));
         painter.setBrush(Qt::NoBrush);
         painter.drawRect(getBoundingRect());
-        //}
     }
 
     void move(QPoint point) override {
         for (CShape* shape : group) {
-            if (shape) shape->move(point);   // полиморфно
+            if (shape) shape->move(point);
         }
     }
 
     void scale(int value) override {
         for (CShape* shape : group) {
-            if (shape) shape->scale(value);  // полиморфно
+            if (shape) shape->scale(value);
         }
     }
 
-    bool contains(QPoint point)override{
+    bool contains(QPoint point) override {
         for (CShape* shape : group) {
-            if(shape->contains(point))return true;
+            if (shape && shape->contains(point)) return true;
         }
         return false;
     }
@@ -307,13 +390,10 @@ public:
     void setSelected(bool value) override {
         CShape::setSelected(value);
         for (CShape* shape : group) {
-            if(CGroup* cgr = dynamic_cast<CGroup*>(shape))cgr->setSelected(value);
-            if (!shape) continue;
-            else shape->setSelected(value);
+            if (shape) shape->setSelected(value);
         }
     }
 
-    // попал ли клик в кого-то из детей (лист или вложенная группа)
     void setSelected_byPoint(QPoint point, bool ctrl) {
         bool hit = false;
         for (CShape* shape : group) {
@@ -322,12 +402,18 @@ public:
         }
 
         if (hit) {
-            if (ctrl) setSelected(isSelected()?false:true);   // toggle группы
-            else if(!ctrl) setSelected(true);                    // выделить всю группу
+            if (ctrl) setSelected(isSelected() ? false : true);
+            else      setSelected(true);
         }
-        else if (!hit && !ctrl) {
-            setSelected(false);                             // клик мимо — снять группу
+        else if (!ctrl) {
+            setSelected(false);
         }
+    }
+
+    std::vector<CShape*> giveElements() {
+        std::vector<CShape*> result;
+        group.swap(result);
+        return result;
     }
 
     QRect getBoundingRect() const override {
@@ -352,6 +438,28 @@ public:
         return result;
     }
 
+    QString getType() const override { return "group"; }
+
+    void save(QTextStream& out) const override {
+        out << "group " << static_cast<int>(group.size()) << "\n";
+        for (CShape* shape : group) {
+            if (shape) shape->save(out);
+        }
+    }
+
+    void load(QTextStream& in) override {
+        int count;
+        in >> count;
+        for (int i = 0; i < count; ++i) {
+            QString type;
+            in >> type;
+            CShape* shape = ShapeFactory::create(type);
+            if (shape) {
+                shape->load(in);
+                group.push_back(shape);
+            }
+        }
+    }
 };
 
 #endif // CSHAPE_H

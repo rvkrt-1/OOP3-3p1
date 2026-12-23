@@ -21,7 +21,7 @@
   </property>
   <widget class="QWidget" name="centralwidget">
    <layout class="QGridLayout" name="gridLayout">
-    <item row="0" column="0" colspan="4">
+    <item row="0" column="0" colspan="2">
      <widget class="QWidget" name="drawingContainer" native="true">
       <property name="sizePolicy">
        <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
@@ -31,34 +31,6 @@
       </property>
       <property name="styleSheet">
        <string notr="true">background-color: rgb(255, 255, 255);</string>
-      </property>
-     </widget>
-    </item>
-    <item row="1" column="0">
-     <widget class="QPushButton" name="btnLine">
-      <property name="text">
-       <string>Line</string>
-      </property>
-     </widget>
-    </item>
-    <item row="1" column="1">
-     <widget class="QPushButton" name="btnSquare">
-      <property name="text">
-       <string>Square</string>
-      </property>
-     </widget>
-    </item>
-    <item row="1" column="2">
-     <widget class="QPushButton" name="btnCircle">
-      <property name="text">
-       <string>Circle</string>
-      </property>
-     </widget>
-    </item>
-    <item row="1" column="3">
-     <widget class="QPushButton" name="btnSelect">
-      <property name="text">
-       <string>Color</string>
       </property>
      </widget>
     </item>
@@ -75,12 +47,72 @@
    </property>
    <widget class="QMenu" name="menuBETTERPAINT">
     <property name="title">
-     <string>BETTERPAINT</string>
+     <string>Shapes</string>
     </property>
+    <addaction name="actionCircle"/>
+    <addaction name="actionCquare"/>
+    <addaction name="actionLine"/>
+    <addaction name="actionChoose_color"/>
+   </widget>
+   <widget class="QMenu" name="menuGroups">
+    <property name="title">
+     <string>Groups</string>
+    </property>
+    <addaction name="actionGroup_selected"/>
+    <addaction name="actionUngroup_selected"/>
+   </widget>
+   <widget class="QMenu" name="menuSave">
+    <property name="title">
+     <string>Save</string>
+    </property>
+    <addaction name="actionSave"/>
+    <addaction name="actionLoad_save"/>
    </widget>
    <addaction name="menuBETTERPAINT"/>
+   <addaction name="menuGroups"/>
+   <addaction name="menuSave"/>
   </widget>
   <widget class="QStatusBar" name="statusbar"/>
+  <action name="actionCircle">
+   <property name="text">
+    <string>Circle</string>
+   </property>
+  </action>
+  <action name="actionCquare">
+   <property name="text">
+    <string>Cquare</string>
+   </property>
+  </action>
+  <action name="actionLine">
+   <property name="text">
+    <string>Line</string>
+   </property>
+  </action>
+  <action name="actionChoose_color">
+   <property name="text">
+    <string>Choose color</string>
+   </property>
+  </action>
+  <action name="actionGroup_selected">
+   <property name="text">
+    <string>Group selected</string>
+   </property>
+  </action>
+  <action name="actionUngroup_selected">
+   <property name="text">
+    <string>Ungroup selected</string>
+   </property>
+  </action>
+  <action name="actionSave">
+   <property name="text">
+    <string>Save</string>
+   </property>
+  </action>
+  <action name="actionLoad_save">
+   <property name="text">
+    <string>Load save</string>
+   </property>
+  </action>
  </widget>
  <resources/>
  <connections/>
