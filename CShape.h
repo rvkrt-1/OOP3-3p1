@@ -32,7 +32,7 @@ public:
     virtual void setSelected(bool value) { selected = value; }
     bool isSelected() const { return selected; }
 
-    void setColor(const QColor& newColor) { color = newColor; }
+    virtual void setColor(const QColor& newColor) { color = newColor; }
     QColor getColor() const { return color; }
 
     int getId() const { return id; }
@@ -230,25 +230,82 @@ public:
     }
     void move(QPoint point) override { for (CShape* s : group) if (s) s->move(point); }
     void scale(int value) override { for (CShape* s : group) if (s) s->scale(value); }
-    bool contains(QPoint point) override {
-        for (CShape* s : group) if (s && s->contains(point)) return true;
-        return false;
-    }
+    // bool contains(QPoint point) override {
+    //     for (CShape* s : group) if (s && s->contains(point)) return true;
+    //     return false;
+    // }
     void setSelected(bool value) override {
         CShape::setSelected(value);
         for (CShape* s : group) if (s) s->setSelected(value);
     }
+    bool contains(QPoint point) override {
+        for (CShape* s : group) if (s && s->contains(point)) return true;
+        return getBoundingRect().contains(point);   // рамка группы
+    }
+
     void setSelected_byPoint(QPoint point, bool ctrl) {
         bool hit = false;
-        for (CShape* s : group) if (s && s->contains(point)) { hit = true; break; }
+        // попал в лист или в рамку группы
+        if (getBoundingRect().contains(point)) hit = true;
+        else {
+            for (CShape* s : group) if (s && s->contains(point)) { hit = true; break; }
+        }
         if (hit) {
             if (ctrl) setSelected(isSelected() ? false : true);
             else setSelected(true);
         } else if (!ctrl) setSelected(false);
     }
+    void setColor(const QColor& newColor) override {
+        CShape::setColor(newColor);
+        for (CShape* s : group) if (s) s->setColor(newColor);
+    }
     std::vector<CShape*> giveElements() {
         std::vector<CShape*> r; group.swap(r); return r;
     }
+
+    void groupSelected() {
+        for (CShape* s : group)
+            if (auto* sub = dynamic_cast<CGroup*>(s))
+                sub->groupSelected();
+
+        int selectedCount = 0;
+        for (CShape* s : group)
+            if (s && s->isSelected() && s->getType() != "arrow") selectedCount++;
+        if (selectedCount < 2) return;
+
+        CGroup* newGroup = new CGroup();
+        for (int i = 0; i < static_cast<int>(group.size()); ) {
+            if (group[i]->isSelected() && group[i]->getType() != "arrow") {
+                newGroup->add(group[i]);
+                group.erase(group.begin() + i);
+            } else i++;
+        }
+        if (newGroup->isEmpty()) delete newGroup;
+        else {
+            newGroup->setSelected(true);
+            group.push_back(newGroup);
+        }
+    }
+
+    void unGroupSelected() {
+        for (int i = 0; i < static_cast<int>(group.size()); ) {
+            if (!group[i] || !group[i]->isSelected()) { ++i; continue; }
+            if (auto* sub = dynamic_cast<CGroup*>(group[i])) {
+                std::vector<CShape*> children = sub->giveElements();
+                for (CShape* child : children) {
+                    if (!child) continue;
+                    child->setSelected(false);
+                    group.push_back(child);
+                }
+                delete sub;
+                group.erase(group.begin() + i);
+            } else ++i;
+        }
+        for (CShape* s : group)
+            if (auto* sub = dynamic_cast<CGroup*>(s))
+                sub->unGroupSelected();
+    }
+
     QRect getBoundingRect() const override {
         if (group.empty()) return QRect();
         QRect r = group.front()->getBoundingRect();
@@ -303,8 +360,8 @@ public:
 
     void setEndpoints(CShape* f, CShape* t) {
         from = f; to = t;
-        if (from) fromId = from->getId();
-        if (to) toId = to->getId();
+        fromId = f ? f->getId() : 0;
+        toId = t ? t->getId() : 0;
     }
 
     void draw(QPainter& painter) override {
@@ -360,8 +417,7 @@ public:
             << (bidirectional ? 1 : 0) << "\n";
     }
     void load(QTextStream& in) override {
-        int id;
-        int bidir = 0;
+        int id, bidir = 0;
         in >> id >> fromId >> toId >> bidir;
         setId(id);
         CShape::bumpId(id);

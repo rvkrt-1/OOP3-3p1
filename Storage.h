@@ -38,18 +38,55 @@ private:
         return nullptr;
     }
 
+    bool isInsideGroup(CGroup* g, CShape* target) {
+        if (!g || !target) return false;
+        for (int i = 0; i < g->size(); ++i) {
+            CShape* child = g->get(i);
+            if (child == target) return true;
+            if (auto* sub = dynamic_cast<CGroup*>(child))
+                if (isInsideGroup(sub, target)) return true;
+        }
+        return false;
+    }
+
     void moveWithDeps(CShape* shape, QPoint delta, const QRect& canvas,
                       std::set<CShape*>& visited) {
         if (!shape || visited.count(shape)) return;
         visited.insert(shape);
+
         QRect r = shape->getBoundingRect();
         QRect nr = r.translated(delta);
         if (canvas.contains(nr)) shape->move(delta);
+
+        auto* grp = dynamic_cast<CGroup*>(shape);
+
         for (CShape* s : shapes) {
             auto* a = dynamic_cast<CArrow*>(s);
-            if (a && a->getFrom() == shape && a->getTo()) {
-                moveWithDeps(a->getTo(), delta, canvas, visited);
-            }
+            if (!a || a->getFrom() != shape || !a->getTo()) continue;
+            if (grp && isInsideGroup(grp, a->getTo())) continue;
+            moveWithDeps(a->getTo(), delta, canvas, visited);
+        }
+    }
+
+    void removeArrowsReferencing(CShape* dead) {
+        for (int i = 0; i < static_cast<int>(shapes.size()); ) {
+            auto* a = dynamic_cast<CArrow*>(shapes[i]);
+            if (a && (a->getFrom() == dead || a->getTo() == dead)) {
+                delete a;
+                shapes.erase(shapes.begin() + i);
+            } else ++i;
+        }
+    }
+
+    void deleteShape(CShape* shape) {
+        if (!shape) return;
+        removeArrowsReferencing(shape);
+        if (auto* g = dynamic_cast<CGroup*>(shape)) {
+            std::vector<CShape*> children = g->giveElements();
+            for (CShape* child : children) deleteShape(child);
+            delete g;
+        } else {
+            delete shape;
         }
     }
 
@@ -110,19 +147,11 @@ public:
     int size() const { return static_cast<int>(shapes.size()); }
 
     void removeSelected() {
-        for (int i = 0; i < static_cast<int>(shapes.size());) {
+        for (int i = 0; i < static_cast<int>(shapes.size()); ) {
             if (shapes[i]->isSelected()) {
                 CShape* dead = shapes[i];
-                delete dead;
                 shapes.erase(shapes.begin() + i);
-                // чистка стрелок с битыми концами
-                for (int j = 0; j < static_cast<int>(shapes.size());) {
-                    auto* a = dynamic_cast<CArrow*>(shapes[j]);
-                    if (a && (a->getFrom() == dead || a->getTo() == dead)) {
-                        delete a;
-                        shapes.erase(shapes.begin() + j);
-                    } else ++j;
-                }
+                deleteShape(dead);
             } else i++;
         }
         notifyChanged();
@@ -161,8 +190,19 @@ public:
     }
 
     void groupSelected() {
+        // рекурсивно внутри групп
+        for (CShape* s : shapes)
+            if (auto* g = dynamic_cast<CGroup*>(s))
+                g->groupSelected();
+
+        // на верхнем уровне
+        int selectedCount = 0;
+        for (CShape* s : shapes)
+            if (s && s->isSelected() && !dynamic_cast<CArrow*>(s)) selectedCount++;
+        if (selectedCount < 2) { notifyChanged(); return; }
+
         CGroup* newGroup = new CGroup();
-        for (int i = 0; i < static_cast<int>(shapes.size());) {
+        for (int i = 0; i < static_cast<int>(shapes.size()); ) {
             if (shapes[i]->isSelected() && !dynamic_cast<CArrow*>(shapes[i])) {
                 newGroup->add(shapes[i]);
                 shapes.erase(shapes.begin() + i);
@@ -174,10 +214,25 @@ public:
     }
 
     void unGroupSelected() {
-        for (int i = 0; i < static_cast<int>(shapes.size());) {
+        // рекурсивно внутри групп
+        for (CShape* s : shapes)
+            if (auto* g = dynamic_cast<CGroup*>(s))
+                g->unGroupSelected();
+
+        // на верхнем уровне
+        for (int i = 0; i < static_cast<int>(shapes.size()); ) {
             if (!shapes[i] || !shapes[i]->isSelected()) { ++i; continue; }
             if (auto* sub = dynamic_cast<CGroup*>(shapes[i])) {
                 std::vector<CShape*> children = sub->giveElements();
+
+                for (int j = 0; j < static_cast<int>(shapes.size()); ) {
+                    auto* a = dynamic_cast<CArrow*>(shapes[j]);
+                    if (a && (a->getFrom() == sub || a->getTo() == sub)) {
+                        delete a;
+                        shapes.erase(shapes.begin() + j);
+                    } else ++j;
+                }
+
                 for (CShape* child : children) {
                     if (!child) continue;
                     child->setSelected(false);
@@ -225,8 +280,12 @@ public:
         for (CArrow* a : arrows) {
             CShape* f = findById(a->getFromId());
             CShape* t = findById(a->getToId());
-            a->setEndpoints(f, t);
-            shapes.push_back(a);
+            if (f && t) {
+                a->setEndpoints(f, t);
+                shapes.push_back(a);
+            } else {
+                delete a;
+            }
         }
         file.close();
         notifyChanged();

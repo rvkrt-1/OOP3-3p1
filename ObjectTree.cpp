@@ -37,10 +37,9 @@ void ObjectTree::addNode(QTreeWidgetItem* parent, CShape* shape) {
     item->setData(0, Qt::UserRole, QVariant::fromValue<void*>(shape));
     if (parent) parent->addChild(item); else tree->addTopLevelItem(item);
     item->setExpanded(true);
-
-    if (auto* g = dynamic_cast<CGroup*>(shape)) {
-        for (int i = 0; i < g->size(); ++i) addNode(item, g->get(i));
-    }
+    // if (auto* g = dynamic_cast<CGroup*>(shape)) {
+    //     for (int i = 0; i < g->size(); ++i) addNode(item, g->get(i));
+    // }
 }
 
 void ObjectTree::syncSelectionFromStorage() {

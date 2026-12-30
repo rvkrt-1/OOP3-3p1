@@ -60,6 +60,7 @@ void PaintArea::mousePressEvent(QMouseEvent* event) {
     if (currentTool == 3) {
         CShape* hit = storage.getShapeAt(point);
         if (!hit) return;
+        if (dynamic_cast<CArrow*>(hit)) return;
         if (!arrowFrom) {
             arrowFrom = hit;
         } else {
